@@ -1,32 +1,45 @@
-# envman
+<div align="center">
 
-**`envman`** is a lightweight, zero-dependency Go CLI tool for managing environment variable templates across local development and CI/CD pipelines—without ever committing secrets to Git.
+# 🔐 envman
 
-Instead of manually maintaining `.env.example` files or discovering missing secrets mid-deployment, you define your required keys in a single `env-manifest.yml` file and let `envman` handle the rest.
+**Zero-dependency Go CLI for managing `.env` templates and CI/CD secrets—without ever committing a value to Git.**
+
+[![Release](https://img.shields.io/github/v/release/jturlington/envman?include_prereleases&style=flat-square)](https://github.com/jturlington/envman/releases)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/jturlington/envman?style=flat-square&logo=go)](https://go.dev/)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square)](go.mod)
+[![Release Workflow](https://img.shields.io/github/actions/workflow/status/jturlington/envman/release.yml?style=flat-square&label=build)](https://github.com/jturlington/envman/actions)
+
+</div>
 
 ---
 
-## Features
+## Why `envman`?
 
-- **Zero dependencies** — Built strictly with the Go standard library into a single binary.
-- **Leak protection** — Strictly rejects `=` signs or arbitrary values in `env-manifest.yml`.
-- **Safe local updates** — `--generate` refuses to overwrite an existing `.env`, and `--sync` appends only newly added keys without touching your local values.
-- **CI/CD ready** — `--ci` validates `SECRETS_JSON` and `VARS_JSON` and emits native `::error::` annotations for GitHub/Gitea Actions.
+Keeping `.env.example` in sync by hand breaks down fast, and discovering a missing secret halfway through a production deploy is worse.
+
+With **`envman`**, you commit a single strict `env-manifest.yml` that defines your sections, key order, and which keys are `secret` vs `variable`:
+
+- ⚡ **Blazing fast & zero dependencies** — Pure Go standard library, ~3 MB static binary, runs in milliseconds.
+- 🛡️ **Leak-proof manifest** — Strictly rejects `=` signs, values, duplicates, and malformed keys.
+- 🧩 **Ordered sections** — Intermingle `variable:` and `secret:` under logical areas (`Database`, `Auth`, `Payments`, etc.).
+- 🔄 **Non-destructive `--sync`** — Reorders `.env` to match your manifest, preserves every local value, adds new keys, and safely moves removed keys into `# --- NotUsed ---`.
+- 🚀 **Universal CI/CD validation** — `--ci` validates `SECRETS_JSON` / `VARS_JSON` on GitHub & Gitea Actions, or falls back automatically to process environment variables on GitLab CI, CircleCI, Jenkins, and Azure DevOps.
 
 ---
 
 ## Installation
 
-Requires Go 1.21+.
+### Download a pre-built binary
+Grab the latest binary for Linux, macOS, or Windows (`amd64` / `arm64`) from the [Releases](https://github.com/jturlington/envman/releases) page.
+
+### Build from source
+Requires Go 1.21+:
 
 ```sh
-# Build the binary in the project directory
+# Linux / macOS
 go build -o envman ./cmd/envman
-```
 
-On Windows:
-
-```powershell
+# Windows (PowerShell)
 go build -o envman.exe ./cmd/envman
 ```
 
@@ -34,102 +47,85 @@ go build -o envman.exe ./cmd/envman
 
 ## Quick Start
 
-### 1. Define your manifest (`env-manifest.yml`)
+### 1. Define `env-manifest.yml`
 
-Create an `env-manifest.yml` file in your repository root and commit it to Git. You can group keys into custom sections with intermingled `variable:` and `secret:` entries in the exact order you want them generated:
+Commit `env-manifest.yml` to Git with your sections and keys in the exact order you want:
 
 ```yaml
-Area1:
+Application:
   - variable: APP_ENV
-  - secret: DATABASE_PASSWORD
+  - variable: PORT
 
-Area2:
-  - variable: LOG_LEVEL
-  - secret: API_KEY
+Database:
+  - variable: DB_HOST
+  - secret: DB_PASSWORD
+
+Payments:
+  - variable: STRIPE_PUBLIC_KEY
+  - secret: STRIPE_SECRET_KEY
 ```
 
-*(Shorthand top-level `secrets:` and `variables:` sections with untagged `- KEY_NAME` items are also supported.)*
+> *(Shorthand top-level `secrets:` and `variables:` sections with untagged `- KEY_NAME` items are also supported. See [env-manifest.yml](env-manifest.yml) for a full-stack example.)*
 
-**Manifest rules:**
-- Keys must be uppercase snake case (`^[A-Z][A-Z0-9_]*$`).
-- Duplicate keys, duplicate sections, and `=` characters are rejected to prevent accidental value leaks.
-
-### 2. Generate your local `.env`
-
-When onboarding to a project for the first time, generate an empty `.env` template:
+### 2. Generate a local `.env`
 
 ```sh
-./envman --generate
+envman --generate
 ```
 
-This creates a `.env` file grouped by your sections in exact order:
+Creates a cleanly sectioned `.env` template (and aborts if `.env` already exists so you never overwrite local secrets):
 
 ```dotenv
-# --- Area1 ---
+# --- Application ---
 APP_ENV=
-DATABASE_PASSWORD=
+PORT=
 
-# --- Area2 ---
-LOG_LEVEL=
-API_KEY=
+# --- Database ---
+DB_HOST=
+DB_PASSWORD=
+
+# --- Payments ---
+STRIPE_PUBLIC_KEY=
+STRIPE_SECRET_KEY=
 ```
 
-> **Note:** If `.env` already exists, `--generate` aborts with an error so you never accidentally wipe your local configuration.
-
-### 3. Keep `.env` in sync
-
-When keys are added, removed, or reordered in `env-manifest.yml`, run:
+### 3. Sync `.env` as the manifest evolves
 
 ```sh
-./envman --sync
+envman --sync
 ```
 
-`envman` safely rewrites `.env` (atomically via a temporary file):
-- Preserves all of your existing local values.
-- Reorders keys and section headers to match `env-manifest.yml`.
-- Adds empty `KEY=` placeholders for newly added keys.
-- Moves any keys no longer in the manifest into a `# --- NotUsed ---` section at the bottom so nothing is ever lost.
+Atomically updates your `.env` in place:
+- Reorders sections and keys to match `env-manifest.yml`
+- Preserves all existing local values verbatim
+- Adds empty `KEY=` placeholders for newly added keys
+- Moves keys no longer in the manifest into `# --- NotUsed ---` at the bottom so nothing is ever lost
 
-### 4. Validate the manifest
-
-Check that `env-manifest.yml` is properly formatted and contains no leaked values (great for pre-commit hooks or PR checks):
+### 4. Check manifest syntax
 
 ```sh
-./envman --check-manifest
+envman --check-manifest
 ```
 
 ---
 
 ## CI/CD Integration
 
-Use `--ci` in your pipeline to fail fast if any required secret or variable is missing before building or deploying.
-
-`envman --ci` automatically adapts to your CI provider:
-- **JSON mode (GitHub Actions / Gitea Actions):** If `SECRETS_JSON` or `VARS_JSON` is set, keys are validated against those JSON objects.
-- **Environment mode (GitLab CI, CircleCI, Jenkins, Azure DevOps, Bitbucket, Buildkite):** If `SECRETS_JSON` / `VARS_JSON` are not set, `envman` automatically checks each key directly in the runner's process environment.
+Run `envman --ci` early in your pipeline to fail fast if any required secret or variable is missing. Values are checked strictly in memory and are never printed to logs.
 
 ### GitHub Actions / Gitea Actions
 
 ```yaml
-jobs:
-  validate-env:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Validate manifest syntax
-        run: ./envman --check-manifest
-
-      - name: Verify CI secrets and variables
-        env:
-          SECRETS_JSON: ${{ toJSON(secrets) }}
-          VARS_JSON: ${{ toJSON(vars) }}
-        run: ./envman --ci
+- name: Validate environment configuration
+  env:
+    SECRETS_JSON: ${{ toJSON(secrets) }}
+    VARS_JSON: ${{ toJSON(vars) }}
+  run: ./envman --ci
 ```
 
 ### GitLab CI / CircleCI / Jenkins / Azure DevOps
 
-No extra JSON mapping is needed—just run `envman --ci` in any job where your pipeline injects its secrets and variables:
+When `SECRETS_JSON` and `VARS_JSON` are not set, `envman --ci` automatically checks the runner's process environment:
 
 ```yaml
 validate-env:
@@ -138,14 +134,12 @@ validate-env:
     - ./envman --ci
 ```
 
-If any key from `env-manifest.yml` is missing or empty, `envman` prints an error for each missing item and exits with status code `1`:
+Missing keys emit clear CI annotations and exit with status code `1`:
 
 ```text
-::error::Missing required secret: DATABASE_PASSWORD
+::error::Missing required secret: DB_PASSWORD
 ::error::Missing required variable: APP_ENV
 ```
-
-Values are validated strictly in memory and are never printed to logs.
 
 ---
 
@@ -157,43 +151,27 @@ Values are validated strictly in memory and are never printed to logs.
 | --- | --- | --- | --- |
 | `--manifest` | `-m` | `env-manifest.yml` | Path to the manifest file |
 | `--output` | `-o` | `.env` | Target `.env` file path |
+| `--version` | | | Print the `envman` version and exit |
 
-### Actions (choose one)
+### Actions *(choose one)*
 
 | Action | Description |
 | --- | --- |
-| `--generate` | Create a new `.env` template from the manifest (fails if target exists) |
-| `--sync` | Append newly added manifest keys to an existing `.env` file |
+| `--generate` | Create a new `.env` template from the manifest (aborts if target exists) |
+| `--sync` | Reorder and sync an existing `.env` with the manifest, moving removed keys to `NotUsed` |
 | `--check-manifest` | Validate `env-manifest.yml` syntax and ensure no values are leaked |
-| `--ci` | Verify all manifest keys exist in `SECRETS_JSON` and `VARS_JSON` |
-
-### Custom paths example
-
-```sh
-./envman -m config/env-manifest.yml -o .env.local --sync
-```
+| `--ci` | Verify all manifest keys exist in `SECRETS_JSON`/`VARS_JSON` or process env |
 
 ---
 
-## Development
-
-Run the test suite:
+## Development & Releases
 
 ```sh
-go test -v ./...
-```
+# Run the full test suite with coverage
+go test -v -cover ./...
 
-## Releases
-
-Cross-platform static binaries (`linux`, `darwin`, `windows` × `amd64`, `arm64`) with SHA-256 `checksums.txt` are built automatically when pushing a version tag (tags with a hyphen like `-beta.1` are automatically marked as GitHub **Pre-releases**):
-
-```sh
-git tag v0.1.0-beta.1
-git push origin v0.1.0-beta.1
-```
-
-To build all release targets locally into `dist/`:
-
-```powershell
+# Build all 6 cross-platform release binaries locally into dist/
 .\scripts\build-release.ps1 -Version v0.1.0-beta.1
 ```
+
+Pushing a `v*` tag triggers [.github/workflows/release.yml](.github/workflows/release.yml) to test, cross-compile (`linux`, `darwin`, `windows` × `amd64`, `arm64`), generate `checksums.txt`, and publish a GitHub Release (tags containing `-` like `v0.1.0-beta.1` are automatically marked as **Pre-releases**).
