@@ -1,0 +1,55 @@
+# Environment Manifest
+# Commit this file to Git. Never put actual values here.
+# Run `envman --generate` to create a local .env or `envman --sync` to add new keys.
+
+Application:
+  - variable: APP_NAME
+  - variable: APP_ENV
+  - variable: APP_URL
+  - variable: PORT
+  - variable: LOG_LEVEL
+
+Database:
+  - variable: DB_HOST
+  - variable: DB_PORT
+  - variable: DB_NAME
+  - variable: DB_USER
+  - secret: DB_PASSWORD
+  - variable: DB_SSL_MODE
+  - variable: DB_MAX_OPEN_CONNS
+
+Authentication:
+  - secret: JWT_SECRET
+  - variable: JWT_EXPIRY_MINUTES
+  - secret: SESSION_ENCRYPTION_KEY
+  - variable: OAUTH_GOOGLE_CLIENT_ID
+  - secret: OAUTH_GOOGLE_CLIENT_SECRET
+
+Cache & Queue:
+  - variable: REDIS_HOST
+  - variable: REDIS_PORT
+  - secret: REDIS_PASSWORD
+  - variable: QUEUE_CONCURRENCY
+
+Payments:
+  - variable: STRIPE_PUBLIC_KEY
+  - secret: STRIPE_SECRET_KEY
+  - secret: STRIPE_WEBHOOK_SECRET
+
+Email:
+  - variable: SMTP_HOST
+  - variable: SMTP_PORT
+  - variable: SMTP_FROM_ADDRESS
+  - variable: SMTP_USERNAME
+  - secret: SMTP_PASSWORD
+
+Object Storage:
+  - variable: S3_ENDPOINT
+  - variable: S3_REGION
+  - variable: S3_BUCKET
+  - secret: S3_ACCESS_KEY_ID
+  - secret: S3_SECRET_ACCESS_KEY
+
+Observability:
+  - variable: OTEL_EXPORTER_OTLP_ENDPOINT
+  - secret: SENTRY_DSN

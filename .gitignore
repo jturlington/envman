@@ -1,0 +1,8 @@
+# Environment files
+.env
+.env.*
+
+# Compiled binaries & release artifacts
+envman
+envman.exe
+dist/
