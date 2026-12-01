@@ -185,15 +185,15 @@ go test -v ./...
 
 ## Releases
 
-Cross-platform static binaries (`linux`, `darwin`, `windows` × `amd64`, `arm64`) with SHA-256 `checksums.txt` are built automatically when pushing a version tag:
+Cross-platform static binaries (`linux`, `darwin`, `windows` × `amd64`, `arm64`) with SHA-256 `checksums.txt` are built automatically when pushing a version tag (tags with a hyphen like `-beta.1` are automatically marked as GitHub **Pre-releases**):
 
 ```sh
-git tag v1.0.0
-git push origin v1.0.0
+git tag v0.1.0-beta.1
+git push origin v0.1.0-beta.1
 ```
 
 To build all release targets locally into `dist/`:
 
 ```powershell
-.\scripts\build-release.ps1 -Version v1.0.0
+.\scripts\build-release.ps1 -Version v0.1.0-beta.1
 ```
