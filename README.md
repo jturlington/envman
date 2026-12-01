@@ -29,8 +29,22 @@ With **`envman`**, you commit a single strict `env-manifest.yml` that defines yo
 
 ## Installation
 
-### Download a pre-built binary
-Grab the latest binary for Linux, macOS, or Windows (`amd64` / `arm64`) from the [Releases](https://github.com/jturlington/envman/releases) page.
+### Quick Install (recommended)
+
+**macOS / Linux:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/jturlington/envman/main/scripts/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/jturlington/envman/main/scripts/install.ps1 | iex
+```
+
+Both installers automatically detect your OS/architecture, verify the SHA-256 checksum, and install `envman` into your `PATH` (set `ENVMAN_VERSION=v0.1.0-beta.2` to pin a specific version).
+
+### Download manually
+Grab a pre-built binary for Linux, macOS, or Windows (`amd64` / `arm64`) from the [Releases](https://github.com/jturlington/envman/releases) page.
 
 ### Build from source
 Requires Go 1.21+:
