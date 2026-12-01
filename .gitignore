@@ -3,6 +3,6 @@
 .env.*
 
 # Compiled binaries & release artifacts
-envman
-envman.exe
+/envman
+/envman.exe
 dist/
